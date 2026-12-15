@@ -176,6 +176,11 @@ fun SettingsPage(
     nightMode: Int,
     plan: SleepPlan,
     onPlan: (SleepPlan) -> Unit,
+    /** Warning levels for a low ring and for a finished charge, both 0 (off) to 100. */
+    battery: BatteryAlerts,
+    onBattery: (BatteryAlerts) -> Unit,
+    /** Told once when the wheel closes, so the collector is not restarted on every scroll tick. */
+    onBatteryDone: () -> Unit,
     onProfile: (Profile) -> Unit,
     onNightMode: (Int) -> Unit,
     onGoal: (Int) -> Unit,
@@ -215,6 +220,9 @@ fun SettingsPage(
         stepGoal = state.stepGoal,
         plan = plan,
         onPlan = onPlan,
+        battery = battery,
+        onBattery = onBattery,
+        onBatteryDone = onBatteryDone,
         onProfile = onProfile,
         onGoal = onGoal,
         onDismiss = { editing = Editing.None }
@@ -430,6 +438,22 @@ fun SettingsPage(
             )
         }
 
+        Section("BATTERY ALERTS")
+        Panel {
+            Value("Warn me below", if (battery.low == 0) "Off" else "${battery.low}%") {
+                editing = Editing.LowBattery
+            }
+            Divider()
+            Value("Charged to", if (battery.charged == 0) "Off" else "${battery.charged}%") {
+                editing = Editing.ChargedBattery
+            }
+        }
+        Note(
+            "One warning when the ring falls below the first level, and one when it reaches the " +
+                "second while charging. Each fires once per charge or discharge and can be set " +
+                "to Off. The level comes from the ring even while the app is closed."
+        )
+
         // A phone setting, not the ring's: whether Android lets the collector keep the link up
         // while the phone sleeps.
         Section("BACKGROUND")
@@ -539,7 +563,9 @@ private fun Field(label: String, value: String, onChange: (String) -> Unit) {
 }
 
 /** Which value a wheel is currently being shown for, if any. */
-private enum class Editing { None, Birthday, Height, Weight, Goal, Bedtime, WakeTime }
+private enum class Editing {
+    None, Birthday, Height, Weight, Goal, Bedtime, WakeTime, LowBattery, ChargedBattery
+}
 
 internal val birthdayFormat = java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy")
 internal val monthNames = listOf(
@@ -596,6 +622,9 @@ private fun WheelSheet(
     stepGoal: Int,
     plan: SleepPlan,
     onPlan: (SleepPlan) -> Unit,
+    battery: BatteryAlerts,
+    onBattery: (BatteryAlerts) -> Unit,
+    onBatteryDone: () -> Unit,
     onProfile: (Profile) -> Unit,
     onGoal: (Int) -> Unit,
     onDismiss: () -> Unit
@@ -626,6 +655,9 @@ private fun WheelSheet(
             val date = java.time.LocalDate.of(year, month, minOf(day, length))
             onProfile(profile.copy(birthday = date.toEpochDay()))
         }
+        // Each tick of the wheel has already written its value. The collector only needs to be
+        // told once, when the wearer has finished choosing, rather than on every scroll step.
+        if (editing == Editing.LowBattery || editing == Editing.ChargedBattery) onBatteryDone()
         onDismiss()
     }
 
@@ -652,6 +684,8 @@ private fun WheelSheet(
                     Editing.Weight -> "Weight"
                     Editing.Bedtime -> "Bedtime"
                     Editing.WakeTime -> "Wake time"
+                    Editing.LowBattery -> "Warn me below"
+                    Editing.ChargedBattery -> "Charged to"
                     else -> "Daily step goal"
                 },
                 color = Ink.text, fontSize = 22.sp, fontWeight = FontWeight.Medium
@@ -771,6 +805,19 @@ private fun WheelSheet(
                         "${clockOf(plan.bedtime)} to ${clockOf(plan.wake)} · ${Sleep.spell(plan.target)}",
                         color = Ink.muted, fontSize = 14.sp
                     )
+                }
+                // Zero reads as Off in the wheel, so it is still a percentage the wearer chose.
+                Editing.LowBattery, Editing.ChargedBattery -> {
+                    val low = editing == Editing.LowBattery
+                    Picker(
+                        if (low) battery.low else battery.charged,
+                        0..100,
+                        { if (it == 0) "Off" else "$it%" },
+                        Modifier.width(160.dp)
+                    ) { value ->
+                        if (low) onBattery(battery.copy(low = value))
+                        else onBattery(battery.copy(charged = value))
+                    }
                 }
                 // Whole hundreds: nobody sets a goal of 10,137.
                 else -> Picker(stepGoal, 1_000..30_000 step 500, { "%,d".format(it) }, Modifier.width(180.dp)) {

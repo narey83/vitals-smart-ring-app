@@ -84,6 +84,8 @@ class VitalsActivity : AppCompatActivity() {
     private var nightMode by mutableStateOf(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
     private var profile by mutableStateOf(Profile())
     private var plan by mutableStateOf(SleepPlan())
+    /** The two battery levels, edited in Settings and handed to the collector as it changes. */
+    private var batteryAlerts by mutableStateOf(BatteryAlerts())
     private val saved by lazy { getSharedPreferences("ring", MODE_PRIVATE) }
     private var ringAddress: String?
         get() = saved.getString("address", null)
@@ -198,6 +200,7 @@ class VitalsActivity : AppCompatActivity() {
         )
         profile = Profile.read(saved)
         plan = SleepPlan.read(saved)
+        batteryAlerts = BatteryAlerts.read(saved)
         val onboardingSeen = saved.getInt("onboardingSeen", 0)
         val lastHeart = history.latest("heart")
         val lastOxygen = history.latest("oxygen")
@@ -257,6 +260,11 @@ class VitalsActivity : AppCompatActivity() {
                     nightMode = nightMode,
                     plan = plan,
                     onPlan = { updatePlan(it) },
+                    battery = batteryAlerts,
+                    onBattery = { updateBatteryAlerts(it) },
+                    onBatteryDone = {
+                        if (ringAddress != null) CollectorService.batterySettingsChanged(this)
+                    },
                     onProfile = { updateProfile(it) },
                     onNightMode = { mode ->
                         nightMode = mode
@@ -393,6 +401,14 @@ class VitalsActivity : AppCompatActivity() {
         // Booked straight away: a reminder the wearer has just switched on and that only starts
         // working after the next restart is a broken switch.
         Bedtime.apply(this, next)
+    }
+
+    private fun updateBatteryAlerts(next: BatteryAlerts) {
+        batteryAlerts = next
+        next.write(saved)
+        // The collector reads the levels from here whenever it checks the battery, and Settings
+        // tells it once the wheel closes — see onBatteryDone. Writing on each tick keeps the
+        // value the wearer chose even if the sheet is swiped away.
     }
 
     private val onboardingNotifications = registerForActivityResult(

@@ -87,15 +87,18 @@ vital tab carries its own chart, statistics and day-by-day history.
 - **Sleep**: the ring stages its own nights and hands them over only when asked, so the app asks
   on every connection — the night is drawn as a hypnogram, scored out of a hundred against the
   wearer's own bedtime and wake time, and summarised by week and by month.
-- **Notifications**: five things ever interrupt anyone, each on its own channel so any of them can
+- **Notifications**: seven things ever interrupt anyone, each on its own channel so any of them can
   be silenced from the phone's own settings without touching the others — an optional bedtime
   reminder and a morning sleep report, both off until switched on; a warning when the step count
   has sat still long enough to mean a stopped ring rather than a still wearer; a note when a
-  walk or a run has been found and recorded; and a quiet one when the ring has been out of reach
-  for a couple of hours, since a missing link otherwise looks exactly like a day without walking.
+  walk or a run has been found and recorded; a quiet one when the ring has been out of reach
+  for a couple of hours, since a missing link otherwise looks exactly like a day without walking;
+  and two battery warnings, one when the ring falls below the level set in Settings and one when
+  a charging ring reaches the level set there, each once per charge or discharge.
 - **Settings** for who is wearing the ring — name, sex, age, height and weight, which the ring
-  itself uses to work out distance and calories — plus the step goal and reading interval. Metric
-  or imperial, though the ring is always told metric. Light and dark, following the system.
+  itself uses to work out distance and calories — plus the step goal, reading interval and the two
+  battery warning levels. Metric or imperial, though the ring is always told metric. Light and
+  dark, following the system.
 - **A foreground service** keeps the Bluetooth link open so readings arrive while the app is
   closed. The ring measures on its own schedule and pushes results, so the work is staying
   connected, not polling — and checking the step count keeps coming, since a subscription can

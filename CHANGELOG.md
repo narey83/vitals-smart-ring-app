@@ -6,6 +6,15 @@ One version covers the whole repository. Both apps are built from `r99.version` 
 
 ## Unreleased
 
+### Added
+
+- **Battery warnings set in Settings.** Two levels from 0 to 100 (Off at zero): one warns once
+  when the ring falls below it, the other once when a charging ring reaches it. The charged one is
+  Off until set, so nobody gets a new interruption they did not ask for. Both read the
+  confirmed `deviceInfo` battery level, fire at most once per charge or discharge, and have a
+  notification channel of their own so they can be silenced without touching the other notices.
+  They are local notifications and send nothing anywhere.
+
 ### Changed
 
 - **Finger on/off is detected faster.** The wear probe now quickens to every 15 seconds while the
@@ -16,6 +25,10 @@ One version covers the whole repository. Both apps are built from `r99.version` 
 
 ### Fixed
 
+- **Putting the ring on charge cannot announce a flat battery.** The battery warnings now judge a
+  level against the charging state from the same answer, rather than the state from the last poll.
+  Only the verified `deviceInfo` percentage feeds them; the inferred `06 15` push stays out of the
+  decision until it has been independently verified.
 - **Workout heart rate stays with the workout.** Readings taken during a workout were written
   into the day's readings as well, so a run's hour of high heart rates sat among the scheduled
   resting ones and pulled up the day's averages and trends. A workout's readings now go to the

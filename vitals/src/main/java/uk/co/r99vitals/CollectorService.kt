@@ -116,6 +116,13 @@ class CollectorService : Service() {
     @Volatile private var charging = false
 
     /**
+     * The last battery percentage the ring reported, or null before its first answer. The service
+     * asks for it on connecting and every couple of minutes, which is often enough to notice a
+     * low level without the ring having to push anything.
+     */
+    @Volatile private var batteryPercent: Int? = null
+
+    /**
      * Whether the ring is on a finger, as the last completed measurement said. Kept fresh by a
      * probe that quickens when it changes — see [watchWear]. Starts true so a genuine reading is never dropped
      * before the first probe has had its say, and is not carried across restarts: unlike charging
@@ -202,6 +209,9 @@ class CollectorService : Service() {
         when (intent?.action) {
             START -> intent.getStringExtra(SPORT)?.let { beginOwn(it) }
             FINISH -> if (manual != null) finishOwn() else handle(detector.finishNow())
+            // Thresholds just changed in Settings: re-read them now instead of waiting for the
+            // next battery answer, which can be two minutes away.
+            BATTERY_SETTINGS -> checkBattery()
         }
         // A route that could not be followed after a restart, because Android lets location be
         // taken up only while the app is in front, is taken up again now that it has been opened.
@@ -382,6 +392,84 @@ class CollectorService : Service() {
             .setAutoCancel(true)
             .build()
         getSystemService(NotificationManager::class.java).notify(PROBLEM_NOTIFICATION, notification)
+    }
+
+    // ---- Battery ----------------------------------------------------------------------------
+
+    /** Its own channel, so either warning can be silenced without touching the other notices. */
+    private fun batteryChannel(): String {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            manager.createNotificationChannel(
+                NotificationChannel(BATTERY_CHANNEL, "Ring battery", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply {
+                        description = "Warns when the ring is nearly flat or has charged to the chosen level"
+                    }
+            )
+        }
+        return BATTERY_CHANNEL
+    }
+
+    private fun announceBattery(title: String, text: String, id: Int, request: Int) {
+        val open = PendingIntent.getActivity(
+            this, request, Intent(this, VitalsActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+        val notification = Notification.Builder(this, batteryChannel())
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setSmallIcon(android.R.drawable.ic_menu_compass)
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        getSystemService(NotificationManager::class.java).notify(id, notification)
+    }
+
+    /**
+     * The confirmed battery answer. Both fields are updated before anything is decided: the same
+     * frame carries the level and the charging state, and judging a new level against yesterday's
+     * charger state would fire a false low warning in the instant the ring goes on its charger.
+     */
+    private fun notePower(percent: Int, on: Boolean) {
+        batteryPercent = percent
+        noteCharging(on)
+        checkBattery()
+    }
+
+    /**
+     * One warning per episode, whatever the level happens to be when asked. deviceInfo is
+     * answered every couple of minutes, so without remembering that this spell was already
+     * announced it would nag on every poll. The "announced" flags live in SharedPreferences so
+     * a collector restart does not repeat a warning the wearer has already seen.
+     */
+    private fun checkBattery() {
+        val percent = batteryPercent ?: return
+        val prefs = getSharedPreferences("ring", Context.MODE_PRIVATE)
+        val alerts = BatteryAlerts.read(prefs)
+        val outcome = BatteryWarnings.evaluate(
+            percent, charging, alerts,
+            prefs.getBoolean("batteryLowAnnounced", false),
+            prefs.getBoolean("batteryChargedAnnounced", false)
+        )
+        if (outcome.warnLow) {
+            announceBattery(
+                "Ring battery at $percent%",
+                "Nearly flat. Put the ring on its charger soon — readings stop once it runs out.",
+                BATTERY_LOW_NOTIFICATION, 7
+            )
+        }
+        if (outcome.warnCharged) {
+            announceBattery(
+                "Ring charged to $percent%",
+                "The ring has reached ${alerts.charged}%. You can take it off the charger.",
+                BATTERY_CHARGED_NOTIFICATION, 8
+            )
+        }
+        prefs.edit()
+            .putBoolean("batteryLowAnnounced", outcome.lowAnnounced)
+            .putBoolean("batteryChargedAnnounced", outcome.chargedAnnounced)
+            .apply()
     }
 
     // ---- Workouts ---------------------------------------------------------------------------
@@ -831,6 +919,8 @@ class CollectorService : Service() {
             detector.abandon()
         }
         refresh()
+        // The warnings are decided by notePower once both fields are up to date. This method only
+        // records the change in history, the link log and any workout it interrupts.
     }
 
     /**
@@ -1184,8 +1274,10 @@ class CollectorService : Service() {
                 lastAnswered = System.currentTimeMillis()
                 recordSteps(reading, pushed = false)
             }
-            // The answer to asking about charging — see watchCharging.
-            is Ring.Reading.Power -> noteCharging(reading.charging)
+            // The answer to asking about charging — see watchCharging. Its percentage is the
+            // confirmed source for the battery warnings, and both fields are applied together in
+            // notePower before anything is decided.
+            is Ring.Reading.Power -> notePower(reading.percent, reading.charging)
             // How a measurement ended, whether a probe's or a workout's: the ring says here when
             // it refused for want of a finger — see watchWear.
             is Ring.Reading.Finished -> when {
@@ -1257,6 +1349,9 @@ class CollectorService : Service() {
         private const val NOTIFICATION = 1
         private const val PROBLEM_CHANNEL = "problems"
         private const val PROBLEM_NOTIFICATION = 2
+        private const val BATTERY_CHANNEL = "battery"
+        private const val BATTERY_LOW_NOTIFICATION = 7
+        private const val BATTERY_CHARGED_NOTIFICATION = 8
         private const val WORKOUT_CHANNEL = "workouts"
         private const val WORKOUT_NOTIFICATION = 3
         private const val STUCK_THRESHOLD = 3 * 60 * 60 * 1000L
@@ -1297,6 +1392,8 @@ class CollectorService : Service() {
         private const val START = "uk.co.r99vitals.START_WORKOUT"
         private const val FINISH = "uk.co.r99vitals.FINISH_WORKOUT"
         private const val SPORT = "sport"
+        /** Settings telling the collector that the two battery thresholds have changed. */
+        const val BATTERY_SETTINGS = "uk.co.r99vitals.BATTERY_SETTINGS"
 
         /**
          * A session the wearer started and never finished is given up on after this, so a
@@ -1313,6 +1410,10 @@ class CollectorService : Service() {
             send(context, Intent(context, CollectorService::class.java).setAction(FINISH))
 
         fun start(context: Context) = send(context, Intent(context, CollectorService::class.java))
+
+        /** Re-check the battery warnings straight away, with the levels just written by Settings. */
+        fun batterySettingsChanged(context: Context) =
+            send(context, Intent(context, CollectorService::class.java).setAction(BATTERY_SETTINGS))
 
         private fun send(context: Context, intent: Intent) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
