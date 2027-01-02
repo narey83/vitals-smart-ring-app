@@ -6,6 +6,20 @@ One version covers the whole repository. Both apps are built from `r99.version` 
 
 ## Unreleased
 
+## 0.5.2 — 2 January 2027
+
+Install **vitals-0.5.2.apk** over your existing copy to keep your readings.
+**ring-debugger-0.5.2.apk** is the separate Bluetooth debugging tool.
+
+### Changed
+
+- Ring Debugger uses nested scrolling for the protocol log and Android string resources
+  for labels and readings.
+- Removed the retired Vitals layout and chart view, simplified preference writes and
+  removed compatibility checks for Android versions below the minimum supported version.
+- Updated AndroidX libraries, Gradle and Robolectric. The battery optimisation prompts
+  and Android target SDK remain unchanged.
+
 ## 0.5.1 — 2 January 2027
 
 The link log now shows when Vitals detected a workout and whether it saved the session.

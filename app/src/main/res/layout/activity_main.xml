@@ -1,9 +1,8 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/paper"
     android:padding="20dp">
 
     <LinearLayout
@@ -14,7 +13,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="R99 Ring Debugger"
+            android:text="@string/app_name"
             android:textColor="@color/ink"
             android:textSize="28sp"
             android:textStyle="bold" />
@@ -23,7 +22,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Bluetooth protocol console for the R99 / R11M ring."
+            android:text="@string/subtitle"
             android:textColor="@color/ink"
             android:textSize="16sp" />
 
@@ -40,7 +39,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Device state"
+                android:text="@string/device_state"
                 android:textColor="@color/forest"
                 android:textStyle="bold" />
 
@@ -50,7 +49,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:fontFamily="monospace"
-                android:text="Link — disconnected"
+                android:text="@string/link_empty"
                 android:textColor="@color/ink"
                 android:textSize="15sp" />
 
@@ -59,7 +58,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Heart rate — no reading yet"
+                android:text="@string/heart_empty"
                 android:textColor="@color/ink"
                 android:textSize="16sp" />
 
@@ -67,7 +66,7 @@
                 android:id="@+id/valueOxygen"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Blood oxygen — no reading yet"
+                android:text="@string/oxygen_empty"
                 android:textColor="@color/ink"
                 android:textSize="16sp" />
 
@@ -75,7 +74,7 @@
                 android:id="@+id/valuePressure"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Blood pressure — no reading yet"
+                android:text="@string/pressure_empty"
                 android:textColor="@color/ink"
                 android:textSize="16sp" />
 
@@ -83,7 +82,7 @@
                 android:id="@+id/valueSteps"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Steps — no reading yet"
+                android:text="@string/steps_empty"
                 android:textColor="@color/ink"
                 android:textSize="16sp" />
 
@@ -91,7 +90,7 @@
                 android:id="@+id/valueFirmware"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Firmware — not read yet"
+                android:text="@string/firmware_empty"
                 android:textColor="@color/ink"
                 android:textSize="16sp" />
 
@@ -99,7 +98,7 @@
                 android:id="@+id/valueBattery"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Battery — no reading yet"
+                android:text="@string/battery_empty"
                 android:textColor="@color/ink"
                 android:textSize="16sp" />
         </LinearLayout>
@@ -109,7 +108,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Connect straight to my ring" />
+            android:text="@string/connect" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/scanButton"
@@ -117,14 +116,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Find a ring by scanning" />
+            android:text="@string/scan" />
 
         <TextView
             android:id="@+id/status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:text="Ready. Keep the ring charged and close by."
+            android:text="@string/ready"
             android:textColor="@color/ink"
             android:textSize="16sp" />
 
@@ -132,7 +131,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Take a measurement"
+            android:text="@string/measurement"
             android:textColor="@color/forest"
             android:textStyle="bold" />
 
@@ -147,7 +146,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Heart" />
+                android:text="@string/heart" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/oxygenButton"
@@ -156,7 +155,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:text="SpO2" />
+                android:text="@string/oxygen" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/pressureButton"
@@ -165,14 +164,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:text="Pressure" />
+                android:text="@string/pressure" />
         </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Ring settings"
+            android:text="@string/settings"
             android:textColor="@color/forest"
             android:textStyle="bold" />
 
@@ -182,7 +181,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="Automatic monitoring: off" />
+            android:text="@string/monitor_off" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/photoButton"
@@ -190,7 +189,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Shutter mode: off" />
+            android:text="@string/shutter_off" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/timeButton"
@@ -198,7 +197,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Set the ring's clock to this phone" />
+            android:text="@string/sync_clock" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -212,7 +211,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Step goal" />
+                android:text="@string/goal" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/aboutYouButton"
@@ -221,7 +220,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
-                android:text="About you" />
+                android:text="@string/profile" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
@@ -229,7 +228,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Browse all 329 SDK commands" />
+            android:text="@string/browse_commands" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/firmwareButton"
@@ -237,7 +236,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Read firmware and hardware info" />
+            android:text="@string/firmware" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/capabilityButton"
@@ -245,7 +244,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="What this ring supports" />
+            android:text="@string/capabilities" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/deviceLogButton"
@@ -253,7 +252,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Read the ring's own internal log" />
+            android:text="@string/ring_log" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/readAllButton"
@@ -261,13 +260,13 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Read everything from the ring" />
+            android:text="@string/read_all" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="18dp"
-            android:text="Send a raw command"
+            android:text="@string/raw_command"
             android:textColor="@color/forest"
             android:textStyle="bold" />
 
@@ -283,7 +282,7 @@
                 android:layout_weight="1"
                 android:autofillHints=""
                 android:fontFamily="monospace"
-                android:hint="group cmd payload, e.g. 020C"
+                android:hint="@string/command_hint"
                 android:importantForAutofill="no"
                 android:inputType="textNoSuggestions"
                 android:textColor="@color/ink" />
@@ -294,7 +293,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom"
                 android:layout_marginStart="8dp"
-                android:text="Send" />
+                android:text="@string/send" />
         </LinearLayout>
 
         <CheckBox
@@ -302,7 +301,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:checked="false"
-            android:text="Ask which Bluetooth channel to use (normally be940001)"
+            android:text="@string/channel"
             android:textColor="@color/ink" />
 
         <CheckBox
@@ -310,7 +309,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:checked="true"
-            android:text="Wrap as a ring frame (adds length and CRC)"
+            android:text="@string/wrap"
             android:textColor="@color/ink" />
 
         <LinearLayout
@@ -324,7 +323,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Bluetooth protocol log"
+                android:text="@string/protocol_log"
                 android:textColor="@color/forest"
                 android:textStyle="bold" />
 
@@ -334,13 +333,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp"
-                android:text="Full screen" />
+                android:text="@string/full_screen" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/pauseButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Pause" />
+                android:text="@string/pause" />
         </LinearLayout>
 
         <CheckBox
@@ -348,7 +347,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:checked="true"
-            android:text="Hide the once-a-second heartbeat traffic"
+            android:text="@string/hide_heartbeat"
             android:textColor="@color/ink" />
 
         <CheckBox
@@ -356,10 +355,10 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:checked="false"
-            android:text="Show raw hex as well as decoded values"
+            android:text="@string/raw_hex"
             android:textColor="@color/ink" />
 
-        <ScrollView
+        <androidx.core.widget.NestedScrollView
             android:id="@+id/logScroll"
             android:layout_width="match_parent"
             android:layout_height="420dp"
@@ -374,7 +373,7 @@
                 android:fontFamily="monospace"
                 android:textColor="@color/ink"
                 android:textSize="12sp" />
-        </ScrollView>
+        </androidx.core.widget.NestedScrollView>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/shareButton"
@@ -383,6 +382,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:layout_marginBottom="8dp"
-            android:text="Share protocol log" />
+            android:text="@string/share" />
     </LinearLayout>
-</ScrollView>
+</androidx.core.widget.NestedScrollView>

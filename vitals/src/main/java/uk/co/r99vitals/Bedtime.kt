@@ -9,7 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.os.Build
+import androidx.core.content.edit
 import java.util.Calendar
 
 /**
@@ -33,10 +33,10 @@ data class SleepPlan(
      */
     val target: Int get() = ((wake - bedtime + 24 * 60) % (24 * 60)) * 60
 
-    fun write(prefs: SharedPreferences) = prefs.edit()
-        .putInt("bedtime", bedtime).putInt("wake", wake)
-        .putBoolean("remindBedtime", remind).putBoolean("morningReport", report)
-        .apply()
+    fun write(prefs: SharedPreferences) = prefs.edit {
+        putInt("bedtime", bedtime).putInt("wake", wake)
+        putBoolean("remindBedtime", remind).putBoolean("morningReport", report)
+    }
 
     companion object {
         fun read(prefs: SharedPreferences) = SleepPlan(
@@ -101,12 +101,10 @@ object Bedtime {
     }
 
     fun channel(context: Context): String {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, "Sleep", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Bedtime reminders and your morning sleep report" }
-            )
-        }
+        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL, "Sleep", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Bedtime reminders and your morning sleep report" }
+        )
         return CHANNEL
     }
 
@@ -204,7 +202,7 @@ object SleepReport {
                 "${clockOf(atClock(night.startedAt))} to ${clockOf(atClock(night.endedAt))}"
         )
         context.getSharedPreferences("ring", Context.MODE_PRIVATE)
-            .edit().putLong("reportedNight", night.startedAt).apply()
+            .edit { putLong("reportedNight", night.startedAt) }
     }
 
     private fun atClock(millis: Long) = Calendar.getInstance().apply { timeInMillis = millis }

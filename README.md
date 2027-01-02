@@ -306,7 +306,7 @@ once.
 
 | | |
 |---|---|
-| Gradle | 9.6.1 |
+| Gradle | 9.9.4 |
 | AGP | 9.3.1, with its built-in Kotlin |
 | `compileSdk` | 37 |
 | `minSdk` | 26 (Android 8.0) |

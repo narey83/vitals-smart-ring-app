@@ -2,6 +2,7 @@ package uk.co.r99vitals
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * How often the collector runs a measurement purely to learn whether the ring is on a finger.
@@ -43,7 +44,7 @@ enum class WearProbeMode(
             read(context.getSharedPreferences("ring", Context.MODE_PRIVATE))
 
         fun write(prefs: SharedPreferences, mode: WearProbeMode) =
-            prefs.edit().putString(PREF, mode.name).apply()
+            prefs.edit { putString(PREF, mode.name) }
     }
 }
 

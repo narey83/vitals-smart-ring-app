@@ -219,7 +219,8 @@ class RingOta(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
             } else {
-                @Suppress("DEPRECATION") cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                @Suppress("DEPRECATION")
+                cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
                 @Suppress("DEPRECATION") g.writeDescriptor(cccd)
             }
         }
@@ -304,8 +305,10 @@ class RingOta(
         val ok = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             g.writeCharacteristic(write, frame, type) == BluetoothStatusCodes.SUCCESS
         } else {
-            @Suppress("DEPRECATION") write.value = frame
-            @Suppress("DEPRECATION") write.writeType = type
+            @Suppress("DEPRECATION")
+            write.value = frame
+            @Suppress("DEPRECATION")
+            write.writeType = type
             @Suppress("DEPRECATION") g.writeCharacteristic(write)
         }
         if (ok) {

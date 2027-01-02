@@ -562,7 +562,7 @@ private fun SmallCard(
 }
 
 @Composable
-private fun MovementCard(state: VitalsState, modifier: Modifier = Modifier.fillMaxWidth(), onClick: () -> Unit = {}) {
+private fun MovementCard(state: VitalsState, modifier: Modifier, onClick: () -> Unit = {}) {
     Card(
         shape = RoundedCornerShape(26.dp),
         colors = CardDefaults.cardColors(containerColor = Ink.card),

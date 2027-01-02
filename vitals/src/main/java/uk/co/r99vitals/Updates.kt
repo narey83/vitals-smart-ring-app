@@ -7,8 +7,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Build
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -38,7 +38,7 @@ object Updates {
 
     fun enabled(context: Context) = prefs(context).getBoolean("updateChecks", true)
 
-    fun setEnabled(context: Context, on: Boolean) = prefs(context).edit().putBoolean("updateChecks", on).apply()
+    fun setEnabled(context: Context, on: Boolean) = prefs(context).edit { putBoolean("updateChecks", on) }
 
     /** Switched on, and a day since GitHub last answered. A check that failed does not count. */
     fun due(context: Context, now: Long = System.currentTimeMillis()) =
@@ -62,11 +62,11 @@ object Updates {
             throw IOException("the Network permission is off")
         }
         val latest = fetch(BuildConfig.REPO)
-        prefs(context).edit().apply {
+        prefs(context).edit {
             putLong("updateCheckedAt", System.currentTimeMillis())
             if (latest != null) putString("updateVersion", latest.version).putString("updatePage", latest.page)
             else remove("updateVersion").remove("updatePage")
-        }.apply()
+        }
     }
 
     /** The latest release of [repo], or null while it has none. */
@@ -124,14 +124,12 @@ object Updates {
     fun announce(context: Context, release: Release) {
         if (prefs(context).getString("updateAnnounced", null) == release.version) return
         val manager = context.getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_LOW)
-                    .apply { description = "Says when a newer version of Vitals is on GitHub" }
-            )
-        }
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, "App updates", NotificationManager.IMPORTANCE_LOW)
+                .apply { description = "Says when a newer version of Vitals is on GitHub" }
+        )
         val open = PendingIntent.getActivity(
-            context, 5, Intent(Intent.ACTION_VIEW, Uri.parse(release.page)),
+            context, 5, Intent(Intent.ACTION_VIEW, release.page.toUri()),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
         val notification = Notification.Builder(context, CHANNEL)
@@ -142,6 +140,6 @@ object Updates {
             .setAutoCancel(true)
             .build()
         manager.notify(NOTIFICATION, notification)
-        prefs(context).edit().putString("updateAnnounced", release.version).apply()
+        prefs(context).edit { putString("updateAnnounced", release.version) }
     }
 }

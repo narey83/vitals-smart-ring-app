@@ -2,6 +2,7 @@ package uk.co.r99vitals
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 
 /**
  * The two battery warnings the wearer can set, both percentages from 0 to 100.
@@ -26,8 +27,7 @@ data class BatteryAlerts(
         require(charged in 0..100) { "charged must be 0..100, was $charged" }
     }
 
-    fun write(prefs: SharedPreferences) = prefs.edit()
-        .putInt("batteryLow", low).putInt("batteryCharged", charged).apply()
+    fun write(prefs: SharedPreferences) = prefs.edit { putInt("batteryLow", low).putInt("batteryCharged", charged) }
 
     companion object {
         // A value written by a version that did not have these settings is clamped rather than

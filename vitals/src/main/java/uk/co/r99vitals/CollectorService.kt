@@ -23,6 +23,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import androidx.core.content.edit
 import androidx.core.content.ContextCompat
 
 /**
@@ -165,7 +166,7 @@ class CollectorService : Service() {
         probeVitalsUntil = maxOf(probeVitalsUntil, System.currentTimeMillis() + milliseconds)
         // The foreground activity can hold a second subscription to the same ring. Tell it that
         // these frames belong to the collector's housekeeping, not to the configured schedule.
-        saved.edit().putLong("suppressAutomaticVitalsUntil", probeVitalsUntil).apply()
+        saved.edit { putLong("suppressAutomaticVitalsUntil", probeVitalsUntil) }
     }
 
     /** At most one clock-resync attempt per connection — see resyncClockIfStopped. */
@@ -192,7 +193,7 @@ class CollectorService : Service() {
         // the first probe. See watchWear; the open app reads this same value back.
         val savedWorn = saved.getBoolean("worn", true)
         worn = WearProbe.initialWorn(WearProbeMode.read(saved), savedWorn)
-        if (worn != savedWorn) saved.edit().putBoolean("worn", true).apply()
+        if (worn != savedWorn) saved.edit { putBoolean("worn", true) }
         promote(location = false)
         ContextCompat.registerReceiver(
             this, unlocked, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED
@@ -218,7 +219,7 @@ class CollectorService : Service() {
             settleSensor = left != null || saved.contains("detectedSince")
             live.clear()
         }
-        saved.edit().remove("detectedSport").remove("detectedSince").remove("manualWorkout").apply()
+        saved.edit { remove("detectedSport").remove("detectedSince").remove("manualWorkout") }
         detector.restAfterMinutes(
             saved.getInt("workoutRestAfter", WorkoutDetector.Settings.DEFAULT_REST_MINUTES),
             System.currentTimeMillis()
@@ -260,12 +261,10 @@ class CollectorService : Service() {
 
     private fun channel(): String {
         val manager = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "Ring readings", NotificationManager.IMPORTANCE_LOW)
-                    .apply { description = "Shows that readings are being collected" }
-            )
-        }
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, "Ring readings", NotificationManager.IMPORTANCE_LOW)
+                .apply { description = "Shows that readings are being collected" }
+        )
         return CHANNEL
     }
 
@@ -317,12 +316,10 @@ class CollectorService : Service() {
 
     private fun problemChannel(): String {
         val manager = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(PROBLEM_CHANNEL, "Ring problems", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Warns when a reading looks stuck rather than just quiet" }
-            )
-        }
+        manager.createNotificationChannel(
+            NotificationChannel(PROBLEM_CHANNEL, "Ring problems", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Warns when a reading looks stuck rather than just quiet" }
+        )
         return PROBLEM_CHANNEL
     }
 
@@ -333,12 +330,10 @@ class CollectorService : Service() {
      */
     private fun linkChannel(): String {
         val manager = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(LINK_CHANNEL, "Ring connection", NotificationManager.IMPORTANCE_LOW)
-                    .apply { description = "Says when the ring has been out of reach for a while" }
-            )
-        }
+        manager.createNotificationChannel(
+            NotificationChannel(LINK_CHANNEL, "Ring connection", NotificationManager.IMPORTANCE_LOW)
+                .apply { description = "Says when the ring has been out of reach for a while" }
+        )
         return LINK_CHANNEL
     }
 
@@ -361,12 +356,10 @@ class CollectorService : Service() {
 
     private fun workoutChannel(): String {
         val manager = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(WORKOUT_CHANNEL, "Workouts found", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply { description = "Says when a walk or a run has been recorded on its own" }
-            )
-        }
+        manager.createNotificationChannel(
+            NotificationChannel(WORKOUT_CHANNEL, "Workouts found", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply { description = "Says when a walk or a run has been recorded on its own" }
+        )
         return WORKOUT_CHANNEL
     }
 
@@ -417,7 +410,7 @@ class CollectorService : Service() {
         // One notification per stuck spell, not one per reading — the flat run's own start time
         // is the run's identity, so a repeat of it means nothing has changed since the last alert.
         if (prefs.getLong("stepsStuckAlertedFor", 0L) == flatSince.time) return
-        prefs.edit().putLong("stepsStuckAlertedFor", flatSince.time).apply()
+        prefs.edit { putLong("stepsStuckAlertedFor", flatSince.time) }
         val open = PendingIntent.getActivity(
             this, 2, Intent(this, VitalsActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -438,14 +431,12 @@ class CollectorService : Service() {
     /** Its own channel, so either warning can be silenced without touching the other notices. */
     private fun batteryChannel(): String {
         val manager = getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(BATTERY_CHANNEL, "Ring battery", NotificationManager.IMPORTANCE_DEFAULT)
-                    .apply {
-                        description = "Warns when the ring is nearly flat or has charged to the chosen level"
-                    }
-            )
-        }
+        manager.createNotificationChannel(
+            NotificationChannel(BATTERY_CHANNEL, "Ring battery", NotificationManager.IMPORTANCE_DEFAULT)
+                .apply {
+                    description = "Warns when the ring is nearly flat or has charged to the chosen level"
+                }
+        )
         return BATTERY_CHANNEL
     }
 
@@ -505,10 +496,10 @@ class CollectorService : Service() {
                 BATTERY_CHARGED_NOTIFICATION, 8
             )
         }
-        prefs.edit()
-            .putBoolean("batteryLowAnnounced", outcome.lowAnnounced)
-            .putBoolean("batteryChargedAnnounced", outcome.chargedAnnounced)
-            .apply()
+        prefs.edit {
+            putBoolean("batteryLowAnnounced", outcome.lowAnnounced)
+            putBoolean("batteryChargedAnnounced", outcome.chargedAnnounced)
+        }
     }
 
     // ---- Workouts ---------------------------------------------------------------------------
@@ -1057,7 +1048,7 @@ class CollectorService : Service() {
             // No probe will ever update worn again. Start optimistic so live vitals are not
             // dropped for the rest of this run, matching the charging-only behaviour from before.
             worn = true
-            saved.edit().putBoolean("worn", true).apply()
+            saved.edit { putBoolean("worn", true) }
             refresh()
             return
         }
@@ -1097,7 +1088,7 @@ class CollectorService : Service() {
         worn = on
         probeFastFor()
         // Shared with the open app, which shows it on the home page and cannot probe for itself.
-        saved.edit().putBoolean("worn", on).apply()
+        saved.edit { putBoolean("worn", on) }
         log.note(if (on) "ring on a finger: readings resume" else "ring off a finger: readings paused")
         refresh()
     }
@@ -1274,8 +1265,10 @@ class CollectorService : Service() {
             gatt.writeCharacteristic(channel, frame, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) ==
                 BluetoothStatusCodes.SUCCESS
         } else {
-            @Suppress("DEPRECATION") channel.value = frame
-            @Suppress("DEPRECATION") channel.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+            @Suppress("DEPRECATION")
+            channel.value = frame
+            @Suppress("DEPRECATION")
+            channel.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
             @Suppress("DEPRECATION") gatt.writeCharacteristic(channel)
         }
     }
@@ -1291,7 +1284,8 @@ class CollectorService : Service() {
         val sent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             gatt.writeDescriptor(descriptor, value) == BluetoothStatusCodes.SUCCESS
         } else {
-            @Suppress("DEPRECATION") descriptor.value = value
+            @Suppress("DEPRECATION")
+            descriptor.value = value
             @Suppress("DEPRECATION") gatt.writeDescriptor(descriptor)
         }
         if (!sent) log.note("subscribing ${short(characteristic)} refused before it went out")
@@ -1518,8 +1512,7 @@ class CollectorService : Service() {
             send(context, Intent(context, CollectorService::class.java).setAction(WORKOUT_SETTINGS))
 
         private fun send(context: Context, intent: Intent) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
-            else context.startService(intent)
+            context.startForegroundService(intent)
         }
     }
 }

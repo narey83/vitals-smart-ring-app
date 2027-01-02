@@ -32,7 +32,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
-import android.net.Uri
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
@@ -93,11 +94,11 @@ class VitalsActivity : AppCompatActivity() {
     private val saved by lazy { getSharedPreferences("ring", MODE_PRIVATE) }
     private var ringAddress: String?
         get() = saved.getString("address", null)
-        set(value) { saved.edit().putString("address", value).apply() }
+        set(value) { saved.edit { putString("address", value) } }
     /** The ring's own advertised name, read off the device once it has actually answered as one. */
     private var ringName: String?
         get() = saved.getString("ringName", null)
-        set(value) { saved.edit().putString("ringName", value).apply() }
+        set(value) { saved.edit { putString("ringName", value) } }
     private var scanning = false
     private val found = linkedMapOf<String, ScanResult>()
     private var retryDelay = 0L
@@ -177,7 +178,9 @@ class VitalsActivity : AppCompatActivity() {
         // Only the Bluetooth answers decide this. Notifications are asked for in the same
         // breath, and refusing them must not stop the ring being read — that would trade the
         // whole app for a reminder nobody wanted.
-        val bluetooth = result.filterKeys { it != Manifest.permission.POST_NOTIFICATIONS }
+        val bluetooth = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            result.filterKeys { it != Manifest.permission.POST_NOTIFICATIONS }
+        } else result
         if (bluetooth.values.all { it }) connect() else ui = ui.copy(link = "Bluetooth access needed")
     }
 
@@ -208,7 +211,7 @@ class VitalsActivity : AppCompatActivity() {
         wearProbe = WearProbeMode.read(saved)
         if (wearProbe == WearProbeMode.Off) {
             // No probe can recover from an old "off finger" flag, so start optimistic.
-            saved.edit().putBoolean("worn", true).apply()
+            saved.edit { putBoolean("worn", true) }
             ui = ui.copy(worn = true)
         }
         workoutRest = saved.getInt("workoutRestAfter", WorkoutDetector.Settings.DEFAULT_REST_MINUTES)
@@ -287,33 +290,33 @@ class VitalsActivity : AppCompatActivity() {
                     onProfile = { updateProfile(it) },
                     onNightMode = { mode ->
                         nightMode = mode
-                        saved.edit().putInt("night", mode).apply()
+                        saved.edit { putInt("night", mode) }
                         AppCompatDelegate.setDefaultNightMode(mode)
                     },
                     onGoal = { updateGoal(it) },
                     onInterval = { minutes ->
                         interval = minutes
-                        saved.edit().putInt("interval", minutes).apply()
+                        saved.edit { putInt("interval", minutes) }
                         ui = ui.copy(interval = minutes)
                         applyInterval()
                     },
                     autoWorkouts = autoWorkouts,
                     onAutoWorkouts = { on ->
                         autoWorkouts = on
-                        saved.edit().putBoolean("autoWorkouts", on).apply()
+                        saved.edit { putBoolean("autoWorkouts", on) }
                     },
                     routeSports = routeSports,
                     onRouteSport = { sport, on ->
-                        saved.edit().putBoolean("route$sport", on).apply()
+                        saved.edit { putBoolean("route$sport", on) }
                         routeSports = if (on) routeSports + sport else routeSports - sport
                     },
                     onMonitors = { chosen ->
                         monitors = chosen
-                        saved.edit()
-                            .putBoolean("monitorHeart", chosen.heart)
-                            .putBoolean("monitorOxygen", chosen.oxygen)
-                            .putBoolean("monitorPressure", chosen.pressure)
-                            .apply()
+                        saved.edit {
+                            putBoolean("monitorHeart", chosen.heart)
+                            putBoolean("monitorOxygen", chosen.oxygen)
+                            putBoolean("monitorPressure", chosen.pressure)
+                        }
                         ui = ui.copy(monitors = chosen)
                         applyInterval()
                     },
@@ -329,7 +332,7 @@ class VitalsActivity : AppCompatActivity() {
                     onTestFirmware = { testFirmware() },
                     onReflash = { reflashCurrent() },
                     onUpdateFirmware = { confirmFirmwareUpdate() },
-                    onOpen = { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },
+                    onOpen = { url -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) } },
                     onRepair = { forgetRing() },
                     onExport = { report = history.report(); sheet = Sheet.Export },
                     onBack = { closeSettings() }
@@ -411,7 +414,7 @@ class VitalsActivity : AppCompatActivity() {
 
     private fun updateGoal(goal: Int) {
         ui = ui.copy(stepGoal = goal)
-        saved.edit().putInt("goal", goal).apply()
+        saved.edit { putInt("goal", goal) }
     }
 
     private fun updatePlan(next: SleepPlan) {
@@ -434,7 +437,7 @@ class VitalsActivity : AppCompatActivity() {
         wearProbe = mode
         WearProbeMode.write(saved, mode)
         if (mode == WearProbeMode.Off) {
-            saved.edit().putBoolean("worn", true).apply()
+            saved.edit { putBoolean("worn", true) }
             ui = ui.copy(worn = true)
         }
         if (ringAddress != null) CollectorService.wearSettingsChanged(this)
@@ -445,7 +448,7 @@ class VitalsActivity : AppCompatActivity() {
             WorkoutDetector.Settings.MIN_REST_MINUTES, WorkoutDetector.Settings.MAX_REST_MINUTES
         )
         workoutRest = clamped
-        saved.edit().putInt("workoutRestAfter", clamped).apply()
+        saved.edit { putInt("workoutRestAfter", clamped) }
         // The collector reads this pref whenever it checks the rest threshold, and Settings tells
         // it once the wheel closes — see onWorkoutDone. Writing on each tick keeps the value the
         // wearer chose even if the sheet is swiped away.
@@ -694,19 +697,19 @@ class VitalsActivity : AppCompatActivity() {
             Setup.Access -> {
                 val wanted = accessToAsk()
                 if (wanted.isEmpty() || saved.getBoolean("askedAccess", false)) return setUp(Setup.Background)
-                saved.edit().putBoolean("askedAccess", true).apply()
+                saved.edit { putBoolean("askedAccess", true) }
                 setupAccess.launch(wanted.toTypedArray())
             }
             Setup.Background -> {
                 unrestricted = isUnrestricted()
                 if (unrestricted || saved.getBoolean("askedBackground", false)) return setUp(Setup.Health)
-                saved.edit().putBoolean("askedBackground", true).apply()
-                val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
+                saved.edit { putBoolean("askedBackground", true) }
+                val ask = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:$packageName".toUri())
                 if (runCatching { setupBackground.launch(ask) }.isFailure) setUp(Setup.Health)
             }
             Setup.Health -> {
                 if (!health.available || saved.getBoolean("askedHealth", false)) return
-                saved.edit().putBoolean("askedHealth", true).apply()
+                saved.edit { putBoolean("askedHealth", true) }
                 lifecycleScope.launch { if (!health.granted()) healthPermission.launch(health.requested) }
             }
         }
@@ -747,9 +750,9 @@ class VitalsActivity : AppCompatActivity() {
      */
     private fun runInBackground() {
         unrestricted = isUnrestricted()
-        val intent = if (unrestricted) Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-            else Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))
-        saved.edit().putBoolean("askedBackground", true).apply()
+        val intent = if (unrestricted) Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
+            else Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:$packageName".toUri())
+        saved.edit { putBoolean("askedBackground", true) }
         runCatching { startActivity(intent) }
             .onFailure { runCatching { startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) } }
     }
@@ -759,7 +762,7 @@ class VitalsActivity : AppCompatActivity() {
         val next = onboarding?.let { steps.getOrNull(steps.indexOf(it) + 1) }
         onboarding = next
         if (next == null) {
-            saved.edit().putInt("onboardingSeen", ONBOARDING_VERSION).apply()
+            saved.edit { putInt("onboardingSeen", ONBOARDING_VERSION) }
             // Already connected if pairing succeeded during onboarding; only chase the ring if
             // it did not, same as a normal launch would.
             if (command == null) askThenConnect()
@@ -917,7 +920,8 @@ class VitalsActivity : AppCompatActivity() {
             active.writeCharacteristic(target, bytes, BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) ==
                 BluetoothStatusCodes.SUCCESS
         } else {
-            @Suppress("DEPRECATION") target.value = bytes
+            @Suppress("DEPRECATION")
+            target.value = bytes
             target.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
             @Suppress("DEPRECATION") active.writeCharacteristic(target)
         }
@@ -1431,7 +1435,8 @@ class VitalsActivity : AppCompatActivity() {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             gatt.writeDescriptor(descriptor, value) == BluetoothStatusCodes.SUCCESS
         } else {
-            @Suppress("DEPRECATION") descriptor.value = value
+            @Suppress("DEPRECATION")
+            descriptor.value = value
             @Suppress("DEPRECATION") gatt.writeDescriptor(descriptor)
         }
     }
@@ -1529,7 +1534,7 @@ class VitalsActivity : AppCompatActivity() {
                     else ui.worn
                 if (wornNow != ui.worn) {
                     ui = ui.copy(worn = wornNow)
-                    saved.edit().putBoolean("worn", wornNow).apply()
+                    saved.edit { putBoolean("worn", wornNow) }
                 }
                 ui = ui.copy(measuring = null)
                 showTrend()

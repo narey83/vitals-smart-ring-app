@@ -3,6 +3,7 @@ package uk.co.r99vitals
 import android.content.SharedPreferences
 import android.os.Build
 import android.widget.NumberPicker
+import androidx.core.content.edit
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -147,17 +148,17 @@ data class Profile(
     /** What the Today greeting says — a surname in "Good morning" reads like a form letter. */
     val firstName: String get() = name.trim().substringBefore(' ')
 
-    fun write(prefs: SharedPreferences) = prefs.edit()
-        .putString("name", name)
-        .putString("sex", sex.name)
-        .putLong("birthday", birthday)
-        .putInt("height", heightCm)
-        .putInt("weight", weightKg)
-        .putBoolean("metric", heightMetric)
-        .putBoolean("distanceMetric", distanceMetric)
-        .putString("weightUnit", weightUnit.name)
-        .putString("skinTone", skinTone?.name)
-        .apply()
+    fun write(prefs: SharedPreferences) = prefs.edit {
+        putString("name", name)
+        putString("sex", sex.name)
+        putLong("birthday", birthday)
+        putInt("height", heightCm)
+        putInt("weight", weightKg)
+        putBoolean("metric", heightMetric)
+        putBoolean("distanceMetric", distanceMetric)
+        putString("weightUnit", weightUnit.name)
+        putString("skinTone", skinTone?.name)
+    }
 }
 
 /** What Settings shows about updates: whether it looks, what it found, and what "Check now" said. */

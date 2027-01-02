@@ -32,7 +32,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.util.size
 import androidx.core.view.ViewCompat
+import androidx.core.widget.NestedScrollView
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.button.MaterialButton
 import java.io.File
@@ -68,7 +70,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var timeButton: MaterialButton
     private lateinit var status: TextView
     private lateinit var log: TextView
-    private lateinit var logScroll: ScrollView
+    private lateinit var logScroll: NestedScrollView
     private lateinit var valueHeart: TextView
     private lateinit var valueOxygen: TextView
     private lateinit var valuePressure: TextView
@@ -343,7 +345,7 @@ class MainActivity : AppCompatActivity() {
         val record = result.scanRecord
         val services = record?.serviceUuids.orEmpty().joinToString(" ") { it.uuid.toString() }
         val manufacturers = record?.manufacturerSpecificData?.let { data ->
-            (0 until data.size()).joinToString(" ") { "0x%04X".format(data.keyAt(it)) }
+            (0 until data.size).joinToString(" ") { "0x%04X".format(data.keyAt(it)) }
         }.orEmpty()
         return buildList {
             add("${result.rssi} dBm")
@@ -402,14 +404,14 @@ class MainActivity : AppCompatActivity() {
         override fun onConnectionStateChange(gatt: BluetoothGatt, statusCode: Int, state: Int) {
             runOnUiThread {
                 if (state == BluetoothProfile.STATE_CONNECTED) {
-                    valueLink.text = "Link — connected to $RING_ADDRESS"
+                    valueLink.text = getString(R.string.connected, RING_ADDRESS)
                     showStatus("Connected. Reading ring Bluetooth services…")
                     append("Connected; discovering services\n")
                     gatt.discoverServices()
                 } else {
                     clearSteps()
                     linkMtu = 0
-                    valueLink.text = "Link — disconnected (status $statusCode)"
+                    valueLink.text = getString(R.string.disconnected, statusCode)
                     showStatus("Ring disconnected.")
                     append("Disconnected (status $statusCode)\n")
                 }
@@ -494,7 +496,7 @@ class MainActivity : AppCompatActivity() {
         override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, statusCode: Int) {
             runOnUiThread {
                 linkMtu = mtu
-                valueLink.text = "Link — connected to $RING_ADDRESS, MTU $mtu"
+                valueLink.text = getString(R.string.connected_mtu, RING_ADDRESS, mtu)
                 append("MTU now $mtu bytes (status $statusCode)\n")
             }
             stepComplete()
@@ -512,7 +514,8 @@ class MainActivity : AppCompatActivity() {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             gatt.writeDescriptor(descriptor, value) == BluetoothStatusCodes.SUCCESS
         } else {
-            @Suppress("DEPRECATION") descriptor.value = value
+            @Suppress("DEPRECATION")
+            descriptor.value = value
             @Suppress("DEPRECATION") gatt.writeDescriptor(descriptor)
         }
     }
@@ -560,7 +563,8 @@ class MainActivity : AppCompatActivity() {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             gatt.writeCharacteristic(characteristic, bytes, type) == BluetoothStatusCodes.SUCCESS
         } else {
-            @Suppress("DEPRECATION") characteristic.value = bytes
+            @Suppress("DEPRECATION")
+            characteristic.value = bytes
             characteristic.writeType = type
             @Suppress("DEPRECATION") gatt.writeCharacteristic(characteristic)
         }
@@ -661,7 +665,7 @@ class MainActivity : AppCompatActivity() {
     private fun askForNumber(title: String, hint: String, current: Int, onValue: (Int) -> Unit) {
         val field = EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            setText(current.toString())
+            setText(getString(R.string.number_input, current))
             setHint(hint)
             setPadding(48, 32, 48, 32)
         }
@@ -748,7 +752,7 @@ class MainActivity : AppCompatActivity() {
             val steps = at(value, 1) or (at(value, 2) shl 8) or (at(value, 3) shl 16)
             val distance = at(value, 4) or (at(value, 5) shl 8) or (at(value, 6) shl 16)
             val calories = at(value, 7) or (at(value, 8) shl 8)
-            valueSteps.text = "Steps — $steps, distance $distance, calories $calories"
+            valueSteps.text = getString(R.string.step_values, steps, distance, calories)
             return
         }
         if (value.size < 6) return
@@ -758,23 +762,25 @@ class MainActivity : AppCompatActivity() {
         fun byte(i: Int) = at(payload, i)
         when {
             group == 0x06 && command == 0x01 && payload.isNotEmpty() ->
-                valueHeart.text = "Heart rate — ${byte(0)} bpm"
+                valueHeart.text = getString(R.string.heart_value, byte(0))
             group == 0x06 && command == 0x02 && payload.isNotEmpty() ->
-                valueOxygen.text = "Blood oxygen — ${byte(0)}%"
+                valueOxygen.text = getString(R.string.oxygen_value, byte(0))
             group == 0x06 && command == 0x03 && payload.size >= 2 ->
-                valuePressure.text = "Blood pressure — ${byte(0)}/${byte(1)} (estimated)"
+                valuePressure.text = getString(R.string.pressure_value, byte(0), byte(1))
             // GetDeviceInfo. The SDK reads the version as main.sub and the battery at [4]/[5];
             // the version agrees with the [V2.32] the ring stamps on its own log lines.
             group == 0x02 && command == 0x00 && payload.size >= 6 -> {
-                valueBattery.text = "Battery — ${byte(5)}%" +
-                    if (byte(4) != 0) " (charging)" else ""
-                valueFirmware.text = "Firmware — V${byte(3)}.${byte(2)}, device id ${byte(0)}"
+                valueBattery.text = getString(
+                    if (byte(4) != 0) R.string.charging else R.string.battery_value,
+                    byte(5)
+                )
+                valueFirmware.text = getString(R.string.firmware_value, byte(3), byte(2), byte(0))
             }
             group == 0x02 && command == 0x0C && payload.size >= 8 -> {
                 val steps = byte(0) or (byte(1) shl 8) or (byte(2) shl 16)
                 val calories = byte(3) or (byte(4) shl 8)
                 val distance = byte(5) or (byte(6) shl 8) or (byte(7) shl 16)
-                valueSteps.text = "Steps — $steps, distance $distance, calories $calories"
+                valueSteps.text = getString(R.string.step_values, steps, distance, calories)
             }
         }
     }
@@ -789,13 +795,13 @@ class MainActivity : AppCompatActivity() {
         if (!send(byteArrayOf(0x01, 0x0C, flag, minutes), "heart-rate monitoring")) return
         send(byteArrayOf(0x01, 0x26, flag, minutes), "blood-oxygen monitoring")
         monitoring = on
-        monitorButton.text = "Automatic monitoring: ${if (on) "on, every 5 min" else "off"}"
+        monitorButton.setText(if (on) R.string.monitor_on else R.string.monitor_off)
     }
 
     private fun setShutterMode(on: Boolean) {
         if (!send(byteArrayOf(0x03, 0x0E, if (on) 0x01 else 0x00), "shutter mode")) return
         shutterMode = on
-        photoButton.text = "Shutter mode: ${if (on) "on — shake the ring" else "off"}"
+        photoButton.setText(if (on) R.string.shutter_on else R.string.shutter_off)
     }
 
     /** The ring keeps its own clock, and its history is stamped with it. */
@@ -1406,7 +1412,7 @@ class MainActivity : AppCompatActivity() {
         if (paused) {
             held.append(screenText)
             heldLines += screenText.count { it == '\n' }
-            pauseButton.text = "Resume ($heldLines)"
+            pauseButton.text = getString(R.string.resume, heldLines)
             return
         }
         log.append(screenText)
@@ -1421,7 +1427,7 @@ class MainActivity : AppCompatActivity() {
             heldLines = 0
             logScroll.post { logScroll.fullScroll(View.FOCUS_DOWN) }
         }
-        pauseButton.text = if (paused) "Resume (0)" else "Pause"
+        pauseButton.text = if (paused) getString(R.string.resume, 0) else getString(R.string.pause)
         showStatus(if (paused) "Log paused — scroll back and read; nothing is being lost." else "Log running.")
     }
 
