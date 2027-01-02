@@ -6,6 +6,13 @@ One version covers the whole repository. Both apps are built from `r99.version` 
 
 ## Unreleased
 
+### Changed
+
+- **The link log now traces a workout end to end.** It records detected start, pause and resume,
+  saved or dropped sessions, changes to the rest limit, phone-level Bluetooth on/off, and one
+  cadence line a minute in debug builds while a session is alive. Rotation is unchanged (256 KB),
+  and nothing is written per step push.
+
 ## 0.5.0 — 30 December 2026
 
 Vitals can now keep a walk or run together through a stretch break. You can also choose

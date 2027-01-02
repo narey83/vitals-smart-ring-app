@@ -114,6 +114,9 @@ class WorkoutDetector(private var settings: Settings = Settings()) {
     /** Steps counted into the session so far, for the record it will eventually be saved as. */
     val steps: Int get() = walked
 
+    /** The cadence of the trailing window at the last push, for diagnostics; null with no window. */
+    val cadence: Int? get() = if (window.isEmpty() || lastAt == 0L) null else cadence(lastAt)
+
     /**
      * Apply a new rest threshold without losing a session or pause already in progress.
      *

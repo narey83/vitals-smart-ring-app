@@ -6,6 +6,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothGatt
 import android.bluetooth.BluetoothGattCallback
 import android.bluetooth.BluetoothGattCharacteristic
@@ -106,6 +107,20 @@ class CollectorService : Service() {
     private val unlocked = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) = reportOnWaking()
     }
+
+    /**
+     * A phone-level Bluetooth toggle does not always reach the GATT callback as a clean disconnect,
+     * so note the adapter state itself in the link log. Two lines per toggle — no ongoing cost.
+     */
+    private val bluetoothState = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != BluetoothAdapter.ACTION_STATE_CHANGED) return
+            when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)) {
+                BluetoothAdapter.STATE_OFF -> log.note("bluetooth turned off")
+                BluetoothAdapter.STATE_ON -> log.note("bluetooth turned on")
+            }
+        }
+    }
     private var gatt: BluetoothGatt? = null
     private var backoff = 0L
     private var steps = 0
@@ -182,6 +197,10 @@ class CollectorService : Service() {
         ContextCompat.registerReceiver(
             this, unlocked, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        ContextCompat.registerReceiver(
+            this, bluetoothState, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         Bedtime.apply(this)
         // A session in flight when the process died. One the wearer started carries on, because
         // they are still out running and said nothing about stopping: its readings so far are read
@@ -227,12 +246,11 @@ class CollectorService : Service() {
             // next battery answer, which can be two minutes away.
             BATTERY_SETTINGS -> checkBattery()
             WEAR_SETTINGS -> applyWearMode()
-            WORKOUT_SETTINGS -> handle(
-                detector.restAfterMinutes(
-                    saved.getInt("workoutRestAfter", WorkoutDetector.Settings.DEFAULT_REST_MINUTES),
-                    System.currentTimeMillis()
-                )
-            )
+            WORKOUT_SETTINGS -> {
+                val minutes = saved.getInt("workoutRestAfter", WorkoutDetector.Settings.DEFAULT_REST_MINUTES)
+                log.note("workout rest limit set to $minutes min")
+                handle(detector.restAfterMinutes(minutes, System.currentTimeMillis()))
+            }
         }
         // A route that could not be followed after a restart, because Android lets location be
         // taken up only while the app is in front, is taken up again now that it has been opened.
@@ -503,6 +521,14 @@ class CollectorService : Service() {
         override fun run() {
             val now = System.currentTimeMillis()
             handle(detector.quiet(now))
+            // One line a minute, only in debug builds and only while a detected session is alive:
+            // enough to see why a run was or was not confirmed, never a line per step push.
+            if (BuildConfig.DEBUG && detector.inProgress) {
+                log.note(
+                    "workout trace: ${detector.sport}, cadence=${detector.cadence ?: "none"}, " +
+                        "paused=${detector.paused}, steps=${detector.steps}"
+                )
+            }
             // The wearer's own session only ends at their word — unless it has plainly been
             // forgotten, when it is kept as far as it went rather than streaming on for days.
             manual?.takeIf { now - it.since >= MANUAL_STALE }?.let { finishOwn() }
@@ -590,6 +616,7 @@ class CollectorService : Service() {
 
     private fun begin(event: WorkoutDetector.Event.Started) {
         detectedSport = event.sport
+        log.note("workout detected: ${event.sport} (backdated ${clock.format(java.util.Date(event.at))})")
         startSession(event.sport, event.at, detected = true)
     }
 
@@ -728,10 +755,14 @@ class CollectorService : Service() {
 
     private fun end(event: WorkoutDetector.Event.Ended) {
         val beats = sessionBeats.toList()
-        workouts.save(
+        val saved = workouts.save(
             sport = event.sport, startedAt = event.startedAt, beats = beats,
             endedAt = event.endedAt, detected = true, steps = event.steps,
             beatTimes = sessionBeatTimes.toList()
+        )
+        log.note(
+            "workout ${if (saved) "saved" else "dropped"}: ${event.sport}, ${event.steps} steps, " +
+                "paused ${event.pausedMillis / 60_000} min"
         )
         forgetSession(putTheSensorBack = true)
         // After the save, never before: the notification says a session was recorded, and it is
@@ -1403,6 +1434,8 @@ class CollectorService : Service() {
     @SuppressLint("MissingPermission")
     override fun onDestroy() {
         runCatching { unregisterReceiver(unlocked) }
+        runCatching { unregisterReceiver(bluetoothState) }
+        if (detector.inProgress) log.note("workout abandoned: collector stopped")
         handler.removeCallbacksAndMessages(null)
         recorder.stop()
         gatt?.disconnect()

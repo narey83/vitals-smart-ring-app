@@ -170,6 +170,15 @@ class WorkoutDetectorTest {
         assertEquals(WorkoutDetector.RUN, ring.events.filterIsInstance<WorkoutDetector.Event.Ended>().single().sport)
     }
 
+    /** Exposed for the throttled diagnostic trace; null until a span has been seen. */
+    @Test fun `cadence is reported only once the window has a span`() {
+        val detector = WorkoutDetector()
+        val ring = ring(detector)
+        assertNull(detector.cadence)
+        ring.walk(2, 120)
+        assertTrue("cadence was ${detector.cadence}", (detector.cadence ?: 0) >= 100)
+    }
+
     @Test fun `the rest threshold defaults to ten minutes and is clamped`() {
         val detector = WorkoutDetector()
         assertEquals(WorkoutDetector.Settings.DEFAULT_REST_MINUTES, detector.restAfterMinutes)
