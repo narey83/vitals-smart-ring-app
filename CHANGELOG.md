@@ -6,12 +6,20 @@ One version covers the whole repository. Both apps are built from `r99.version` 
 
 ## Unreleased
 
+## 0.5.1 — 2 January 2027
+
+The link log now shows when Vitals detected a workout and whether it saved the session.
+It also records when you turn Bluetooth off or on, even if the ring connection reports no change.
+
+Install **vitals-0.5.1.apk** over your existing copy to keep your readings.
+**ring-debugger-0.5.1.apk** is the separate Bluetooth debugging tool.
+
 ### Changed
 
-- **The link log now traces a workout end to end.** It records detected start, pause and resume,
-  saved or dropped sessions, changes to the rest limit, phone-level Bluetooth on/off, and one
-  cadence line a minute in debug builds while a session is alive. Rotation is unchanged (256 KB),
-  and nothing is written per step push.
+- The log includes the estimated start time, step count, paused minutes and changes to the
+  rest limit. It also flags sessions abandoned when the collector stops.
+- Debug builds log cadence once a minute during a detected workout. The log still rotates
+  at 256 KB and writes no entries for individual step updates.
 
 ## 0.5.0 — 30 December 2026
 
